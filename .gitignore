@@ -1,0 +1,11 @@
+# local database
+/.pgdata/
+
+# builds
+/server/snip
+/server/snip.exe
+*.class
+
+__pycache__/
+*.pyc
+.env
