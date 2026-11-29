@@ -9,3 +9,6 @@
 __pycache__/
 *.pyc
 .env
+
+# local salt for visitor hashes
+.snip-salt

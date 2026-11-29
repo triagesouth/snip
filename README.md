@@ -17,6 +17,14 @@ top referrers
        1  direct
 ```
 
+## Quick start (Windows)
+
+Double-click `start.bat`. It starts the local database, asks for a password, builds and starts the server and opens a second window where you can use the CLI right away.
+
+The password protects creating and deleting links. Redirects stay public. Stop everything with Ctrl+C.
+
+Needs Go and PostgreSQL (see below).
+
 ## How it's split up
 
 | Part | Language | |
