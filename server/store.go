@@ -15,7 +15,6 @@ var (
 	ErrNotFound  = errors.New("link not found")
 )
 
-// InvalidInputError wraps a check constraint violation from the database.
 type InvalidInputError struct{ Detail string }
 
 func (e *InvalidInputError) Error() string { return e.Detail }
@@ -59,8 +58,7 @@ type Referrer struct {
 	Clicks int64  `json:"clicks"`
 }
 
-// Store is what the HTTP layer needs. The Postgres implementation is below,
-// tests use a fake.
+// postgres below, tests use a fake
 type Store interface {
 	CreateLink(ctx context.Context, n NewLink) (Link, error)
 	Hit(ctx context.Context, h Hit) (status, target string, err error)

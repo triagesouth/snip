@@ -1,6 +1,5 @@
--- Business logic lives in the database so every client gets the same rules.
 
--- Random code from an alphabet without look-alike characters (no 0/O, 1/l/I).
+-- no 0/O and 1/l/I so codes are easy to read
 CREATE FUNCTION snip_random_code(len integer DEFAULT 6)
 RETURNS text
 LANGUAGE plpgsql
@@ -17,9 +16,6 @@ BEGIN
 END;
 $$;
 
-
--- Creates a link. Without a custom code a random one is generated and
--- retried on collision. Raises 'code_taken' if a custom code exists.
 CREATE FUNCTION snip_create_link(
     p_url        text,
     p_code       text        DEFAULT NULL,
@@ -42,14 +38,14 @@ BEGIN
         ON CONFLICT (code) DO NOTHING
         RETURNING * INTO new_link;
 
-        -- Use FOUND: "row IS NULL" is only true when every column is null.
+        -- FOUND, because "row IS NULL" needs every column to be null
         IF NOT FOUND THEN
             RAISE EXCEPTION 'code_taken' USING ERRCODE = 'unique_violation';
         END IF;
         RETURN new_link;
     END IF;
 
-    -- 57^6 is ~34 billion codes, collisions are rare. Grow the length if we keep hitting them.
+    -- collisions are rare, code gets longer if we keep hitting them
     FOR attempt IN 1..10 LOOP
         INSERT INTO links (code, target_url, expires_at, max_clicks)
         VALUES (snip_random_code(6 + attempt / 4), p_url, p_expires_at, p_max_clicks)
@@ -65,9 +61,7 @@ BEGIN
 END;
 $$;
 
-
--- Resolves a code and records the click in one round trip.
--- status is one of: ok, not_found, disabled, expired, limit_reached.
+-- status: ok, not_found, disabled, expired, limit_reached
 CREATE FUNCTION snip_hit(
     p_code         text,
     p_visitor_hash bytea DEFAULT NULL,
@@ -81,8 +75,7 @@ DECLARE
     hit links;
     found_link boolean;
 BEGIN
-    -- The conditions sit in the UPDATE itself, so max_clicks holds even
-    -- when many requests for the same link arrive at once.
+    -- checks are in the UPDATE so max_clicks holds with parallel requests
     UPDATE links l
        SET click_count = l.click_count + 1
      WHERE l.code = p_code
@@ -111,8 +104,6 @@ BEGIN
 END;
 $$;
 
-
--- Keeps daily_stats in sync with every new click.
 CREATE FUNCTION snip_rollup_click()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -129,8 +120,7 @@ CREATE TRIGGER clicks_rollup
 AFTER INSERT ON clicks
 FOR EACH ROW EXECUTE FUNCTION snip_rollup_click();
 
-
--- Clicks and unique visitors per day for the last p_days days (UTC), gaps filled with 0.
+-- per day (utc), empty days are 0
 CREATE FUNCTION snip_daily(p_code text, p_days integer DEFAULT 30)
 RETURNS TABLE (day date, clicks integer, visitors integer)
 LANGUAGE sql
@@ -164,7 +154,6 @@ AS $$
      ORDER BY d.day;
 $$;
 
-
 CREATE FUNCTION snip_top_referrers(p_code text, p_days integer DEFAULT 30, p_limit integer DEFAULT 10)
 RETURNS TABLE (referrer text, clicks bigint)
 LANGUAGE sql
@@ -180,8 +169,6 @@ AS $$
      LIMIT p_limit;
 $$;
 
-
--- Deletes raw clicks older than the given age. daily_stats keeps the totals.
 CREATE FUNCTION snip_prune_clicks(p_older_than interval DEFAULT interval '90 days')
 RETURNS bigint
 LANGUAGE plpgsql

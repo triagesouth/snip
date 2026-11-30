@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// fakeStore keeps links in memory and mimics the rules of the SQL functions.
+// in-memory store for the handler tests
 type fakeStore struct {
 	links map[string]*Link
 	hits  []Hit
@@ -178,7 +178,7 @@ func TestCreateValidation(t *testing.T) {
 		"valid":           {`{"url":"https://a.io","code":"ok-1"}`, 201},
 		"duplicate code":  {`{"url":"https://a.io","code":"ok-1"}`, 409},
 	}
-	// map order is random but "duplicate" depends on "valid", so run those two in order
+	// "duplicate" needs "valid" to run first
 	for _, name := range []string{"missing url", "bad code", "reserved code", "bad duration", "negative expiry",
 		"unknown field", "db rejects url", "valid", "duplicate code"} {
 		c := cases[name]

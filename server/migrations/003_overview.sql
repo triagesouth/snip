@@ -1,4 +1,3 @@
--- Everything the link list needs in one query.
 CREATE VIEW link_overview AS
 SELECT l.code,
        l.target_url,

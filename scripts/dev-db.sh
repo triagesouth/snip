@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Local PostgreSQL for development. Data lives in .pgdata/ inside the repo.
+# local postgres for dev, data goes to .pgdata/
 #   ./scripts/dev-db.sh start | stop | status | reset | psql
 set -eu
 cd "$(dirname "$0")/.."
@@ -11,7 +11,7 @@ PORT=5433
 case "${1:-start}" in
   start)
     if [ ! -d "$DATA" ]; then
-      # trust auth is fine here: the server only listens on localhost.
+      # trust is ok, it only listens on localhost
       initdb -D "$DATA" -U snip --auth=trust --encoding=UTF8 --locale=C >/dev/null
       printf "\nport = %s\nlisten_addresses = 'localhost'\n" "$PORT" >> "$DATA/postgresql.conf"
     fi

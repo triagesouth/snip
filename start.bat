@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 title snip
 
-rem Go and PostgreSQL: use the PATH, fall back to the portable install in %USERPROFILE%\Tools.
+rem fall back to %USERPROFILE%\Tools if go/postgres aren't on PATH
 where go >nul 2>nul || set "PATH=%USERPROFILE%\Tools\go\bin;%PATH%"
 where pg_ctl >nul 2>nul || set "PATH=%USERPROFILE%\Tools\pgsql\bin;%PATH%"
 where go >nul 2>nul || (echo Go was not found. Install it from https://go.dev/dl/ & goto :fail)
@@ -12,11 +12,11 @@ where pg_ctl >nul 2>nul || (echo PostgreSQL was not found. & goto :fail)
 echo Starting the database...
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev-db.ps1 start || goto :fail
 
-rem A fixed salt keeps visitor counts correct across restarts. Created once, never committed.
+rem fixed salt so visitor counts survive restarts
 if not exist ".snip-salt" powershell -NoProfile -Command "$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b) | Set-Content -NoNewline .snip-salt"
 set /p SNIP_SALT=<.snip-salt
 
-rem Asks for a password without showing it. Empty means no password.
+rem hidden password prompt, enter = no password
 set "SNIP_TOKEN="
 echo.
 echo Choose a password for making changes (press Enter for none):
@@ -31,7 +31,7 @@ pushd server
 go build -o snip.exe . || (popd & goto :fail)
 popd
 
-rem Second window for the command line tool. It inherits the password from this one.
+rem second window for the cli, it gets the password too
 start "snip cli" /d "%~dp0cli" cmd /k "echo Create a link:  python snip_cli.py new https://example.com && echo List links:     python snip_cli.py ls && echo."
 
 echo.

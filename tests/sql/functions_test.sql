@@ -1,5 +1,5 @@
--- Runs inside a transaction that is rolled back, so it never leaves data behind.
--- Usage: psql -v ON_ERROR_STOP=1 -f tests/sql/functions_test.sql <database>
+-- everything gets rolled back at the end
+-- psql -v ON_ERROR_STOP=1 -f tests/sql/functions_test.sql <db>
 
 \set QUIET on
 BEGIN;

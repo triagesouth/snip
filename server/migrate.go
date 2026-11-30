@@ -14,8 +14,7 @@ import (
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-// migrate applies every migration that hasn't run yet, each in its own
-// transaction. An advisory lock keeps two instances from migrating at once.
+// runs new migrations, the advisory lock stops two instances doing it at once
 func migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {

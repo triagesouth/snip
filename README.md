@@ -1,6 +1,6 @@
 # snip
 
-URL shortener with click statistics. Self-hosted, PostgreSQL as the only dependency.
+Makes short links and counts how often they get clicked. Needs a PostgreSQL database.
 
 ![snip in the terminal](docs/screenshot.png)
 

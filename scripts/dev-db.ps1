@@ -1,6 +1,6 @@
-# Local PostgreSQL for development. Data lives in .pgdata/ inside the repo.
+# local postgres for dev, data goes to .pgdata/
 #   ./scripts/dev-db.ps1 start | stop | status | reset | psql
-# Set PG_BIN if the PostgreSQL binaries aren't on your PATH.
+# set PG_BIN if postgres isn't on your PATH
 param([ValidateSet("start", "stop", "status", "reset", "psql")] [string]$Action = "start")
 $ErrorActionPreference = "Stop"
 
@@ -11,7 +11,7 @@ $bin = if ($env:PG_BIN) { $env:PG_BIN } else { Split-Path -Parent (Get-Command p
 function pg([string]$exe) { Join-Path $bin "$exe.exe" }
 
 function Initialize-Db {
-    # trust auth is fine here: the server only listens on localhost.
+    # trust is ok, it only listens on localhost
     & (pg initdb) -D $data -U snip --auth=trust --encoding=UTF8 --locale=C | Out-Null
     Add-Content (Join-Path $data "postgresql.conf") "`nport = $port`nlisten_addresses = 'localhost'"
 }

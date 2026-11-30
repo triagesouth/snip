@@ -1,4 +1,3 @@
--- Tables for links, raw clicks and per-day rollups.
 
 CREATE TABLE links (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -15,7 +14,7 @@ CREATE TABLE links (
     CONSTRAINT links_max_clicks  CHECK (max_clicks IS NULL OR max_clicks > 0)
 );
 
--- One row per redirect. Visitors are stored as a salted hash, never as an IP.
+-- visitor is a salted hash, no ip
 CREATE TABLE clicks (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     link_id       bigint      NOT NULL REFERENCES links (id) ON DELETE CASCADE,
@@ -27,7 +26,7 @@ CREATE TABLE clicks (
 
 CREATE INDEX clicks_link_time ON clicks (link_id, clicked_at DESC);
 
--- Kept forever, so old raw clicks can be pruned without losing the totals.
+-- kept forever so old clicks can be deleted
 CREATE TABLE daily_stats (
     link_id bigint  NOT NULL REFERENCES links (id) ON DELETE CASCADE,
     day     date    NOT NULL,

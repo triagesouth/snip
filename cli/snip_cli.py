@@ -1,12 +1,4 @@
-"""Command line client for a snip server. Standard library only.
-
-    snip new https://example.com/very/long/url
-    snip new https://example.com --code docs --expires 7d --max 100
-    snip ls
-    snip stats docs --days 14
-    snip disable docs
-    snip rm docs
-"""
+"""snip cli. only uses the standard library."""
 
 from __future__ import annotations
 
@@ -22,10 +14,8 @@ from typing import Any
 
 __version__ = "0.1.0"
 
-
 class SnipError(Exception):
     pass
-
 
 class Client:
     def __init__(self, base_url: str, token: str | None = None, timeout: float = 10.0) -> None:
@@ -77,9 +67,6 @@ class Client:
     def delete(self, code: str) -> None:
         self.request("DELETE", f"/api/links/{self._code(code)}")
 
-
-# ---------- formatting ----------
-
 def bar(value: int, maximum: int, width: int = 30) -> str:
     if maximum <= 0 or value <= 0:
         return ""
@@ -90,23 +77,19 @@ def bar(value: int, maximum: int, width: int = 30) -> str:
     # a day with clicks should never look empty
     return ("█" * blocks + partial).rstrip() or "▏"
 
-
 def short_date(iso: str | None) -> str:
     if not iso:
         return "-"
     return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M")
 
-
 def truncate(text: str, width: int) -> str:
     return text if len(text) <= width else text[: width - 3] + "..."
-
 
 def table(rows: list[list[str]], headers: list[str]) -> str:
     widths = [max(len(r[i]) for r in [headers, *rows]) for i in range(len(headers))]
     return "\n".join(
         "  ".join(cell.ljust(w) for cell, w in zip(r, widths)).rstrip() for r in [headers, *rows]
     )
-
 
 def render_link(link: dict) -> str:
     lines = [
@@ -121,7 +104,6 @@ def render_link(link: dict) -> str:
     if link.get("max_clicks"):
         lines.append(f"limit    {link['max_clicks']} clicks")
     return "\n".join(lines)
-
 
 def render_stats(data: dict) -> str:
     daily = data["daily"]
@@ -138,13 +120,9 @@ def render_stats(data: dict) -> str:
         out += [f"  {r['clicks']:>6}  {r['host']}" for r in data["referrers"]]
     return "\n".join(out)
 
-
-# ---------- commands ----------
-
 def cmd_new(c: Client, a: argparse.Namespace) -> Any:
     link = c.create(a.url, a.code, a.expires, a.max)
     return link if a.json else link["short_url"]
-
 
 def cmd_ls(c: Client, a: argparse.Namespace) -> Any:
     links = c.list(a.limit)
@@ -158,21 +136,17 @@ def cmd_ls(c: Client, a: argparse.Namespace) -> Any:
     ]
     return table(rows, ["CODE", "STATUS", "CLICKS", "24H", "TARGET"])
 
-
 def cmd_info(c: Client, a: argparse.Namespace) -> Any:
     link = c.get(a.code)
     return link if a.json else render_link(link)
-
 
 def cmd_stats(c: Client, a: argparse.Namespace) -> Any:
     data = c.stats(a.code, a.days)
     return data if a.json else render_stats(data)
 
-
 def cmd_toggle(c: Client, a: argparse.Namespace) -> Any:
     link = c.set_disabled(a.code, a.command == "disable")
     return f"{link['code']} is now {link['status']}"
-
 
 def cmd_rm(c: Client, a: argparse.Namespace) -> Any:
     if not a.yes:
@@ -181,7 +155,6 @@ def cmd_rm(c: Client, a: argparse.Namespace) -> Any:
             return "cancelled"
     c.delete(a.code)
     return f"deleted {a.code}"
-
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="snip", description="Short links from the terminal.")
@@ -229,7 +202,6 @@ def build_parser() -> argparse.ArgumentParser:
     r.set_defaults(func=cmd_rm, json=False)
     return p
 
-
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     client = Client(args.server, args.token)
@@ -243,7 +215,6 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(result)
     return 0
-
 
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):

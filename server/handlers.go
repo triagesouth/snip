@@ -15,7 +15,7 @@ import (
 
 var codePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{3,32}$`)
 
-// Codes that would clash with our own routes.
+// these would clash with our own routes
 var reservedCodes = map[string]bool{"api": true, "healthz": true}
 
 type Server struct {
@@ -42,8 +42,6 @@ func (s *Server) Routes() http.Handler {
 	return mux
 }
 
-// ---------- public ----------
-
 func (s *Server) home(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	fmt.Fprintln(w, "snip - URL shortener. See /api/links.")
@@ -69,7 +67,7 @@ func (s *Server) redirect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Never cache redirects, otherwise repeat visits aren't counted.
+	// no caching, otherwise repeat visits don't count
 	w.Header().Set("Cache-Control", "no-store")
 	switch status {
 	case "ok":
@@ -85,8 +83,6 @@ func (s *Server) redirect(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, messages[status], http.StatusGone)
 	}
 }
-
-// ---------- api ----------
 
 type linkResponse struct {
 	Link
@@ -233,7 +229,6 @@ func (s *Server) handleLookupErr(w http.ResponseWriter, err error) bool {
 	return true
 }
 
-// auth requires "Authorization: Bearer <token>" when a token is configured.
 func (s *Server) auth(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.token != "" {
@@ -246,8 +241,6 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 		next(w, r)
 	})
 }
-
-// ---------- helpers ----------
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
@@ -293,7 +286,7 @@ func clamp(v, lo, hi int) int {
 	return v
 }
 
-// parseDuration is time.ParseDuration plus a "d" suffix for days.
+// like time.ParseDuration but also takes "7d"
 func parseDuration(s string) (time.Duration, error) {
 	s = strings.TrimSpace(s)
 	if days, ok := strings.CutSuffix(s, "d"); ok {

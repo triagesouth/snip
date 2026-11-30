@@ -1,4 +1,4 @@
-// snip is a small URL shortener with click statistics, backed by PostgreSQL.
+// snip - url shortener with click stats
 package main
 
 import (
@@ -39,7 +39,7 @@ func run() error {
 
 	salt := []byte(env("SNIP_SALT", ""))
 	if len(salt) == 0 {
-		// Without a fixed salt, visitor counts restart after every restart of the server.
+		// visitor counts reset on restart without a fixed salt
 		salt = make([]byte, 32)
 		_, _ = rand.Read(salt)
 		slog.Warn("SNIP_SALT not set, using a random one")

@@ -11,14 +11,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
 
-/**
- * Load tester for snip redirects. Runs as a single file, no build step:
- *
- *   java bench/SnipBench.java http://127.0.0.1:8080/docs -c 64 -n 20000
- *
- * Every worker is a virtual thread, so thousands of concurrent requests are cheap.
- * Redirects are not followed: we measure snip itself, not the target site.
- */
+// load tester for snip, run it with: java bench/SnipBench.java <url> -c 64 -n 20000
+// redirects are not followed, so this only measures snip
 public class SnipBench {
 
     record Options(URI url, int concurrency, int requests, Duration timeout) {
@@ -52,7 +46,7 @@ public class SnipBench {
         }
     }
 
-    /** Nearest-rank percentile on an already sorted array. */
+    // array has to be sorted
     static long percentile(long[] sorted, double p) {
         if (sorted.length == 0) return 0;
         int rank = (int) Math.ceil(p / 100.0 * sorted.length);
@@ -129,7 +123,6 @@ public class SnipBench {
             Options.parse(new String[] {"-c", "5"});
             check(false, "missing url should fail");
         } catch (IllegalArgumentException expected) {
-            // ok
         }
         System.out.println("self-test passed");
     }

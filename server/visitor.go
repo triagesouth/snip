@@ -9,8 +9,7 @@ import (
 	"time"
 )
 
-// visitorHash identifies a visitor for one day without storing their IP.
-// The daily salt rotation means visitors can't be tracked across days.
+// salt + date, so nobody can be tracked across days
 func visitorHash(salt []byte, ip, userAgent string, day time.Time) []byte {
 	h := sha256.New()
 	h.Write(salt)
@@ -47,8 +46,7 @@ func referrerHost(ref string) string {
 	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 }
 
-// browserFamily turns a User-Agent into a rough browser name. Order matters:
-// Edge and Opera also contain "Chrome", Chrome also contains "Safari".
+// order matters, edge and opera also say "Chrome"
 func browserFamily(ua string) string {
 	l := strings.ToLower(ua)
 	switch {
