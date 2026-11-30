@@ -2,20 +2,7 @@
 
 URL shortener with click statistics. Self-hosted, PostgreSQL as the only dependency.
 
-```
-$ snip new https://github.com/triagesouth/snip --code repo
-http://127.0.0.1:8080/repo
-
-$ snip stats repo --days 3
-2026-11-27                                  0
-2026-11-28                                  0
-2026-11-29  ██████████████████████████████  4 (1 visitor)
-
-top referrers
-       2  news.ycombinator.com
-       1  reddit.com
-       1  direct
-```
+![snip in the terminal](docs/screenshot.png)
 
 ## Quick start (Windows)
 
