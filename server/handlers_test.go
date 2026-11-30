@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -222,6 +224,27 @@ func TestDisableDeleteAndStats(t *testing.T) {
 	}
 	if rec := do(t, h, "DELETE", "/api/links/x-1", ""); rec.Code != http.StatusNotFound {
 		t.Errorf("delete twice: %d", rec.Code)
+	}
+}
+
+func TestQRCode(t *testing.T) {
+	srv, _ := newTestServer("")
+	h := srv.Routes()
+	do(t, h, "POST", "/api/links", `{"url":"https://a.io","code":"qr-me"}`)
+
+	rec := do(t, h, "GET", "/qr-me/qr?size=4", "")
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" {
+		t.Fatalf("qr: %d %s", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	img, err := png.Decode(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatalf("not a png: %v", err)
+	}
+	if img.Bounds().Dx() < 50 {
+		t.Errorf("image too small: %v", img.Bounds())
+	}
+	if rec := do(t, h, "GET", "/nope/qr", ""); rec.Code != http.StatusNotFound {
+		t.Errorf("unknown code: %d", rec.Code)
 	}
 }
 
