@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"rsc.io/qr"
 )
 
 var codePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{3,32}$`)
@@ -32,6 +34,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /{$}", s.home)
 	mux.HandleFunc("GET /{code}", s.redirect)
+	mux.HandleFunc("GET /{code}/qr", s.qrCode)
 
 	mux.Handle("POST /api/links", s.auth(s.createLink))
 	mux.Handle("GET /api/links", s.auth(s.listLinks))
@@ -82,6 +85,32 @@ func (s *Server) redirect(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Error(w, messages[status], http.StatusGone)
 	}
+}
+
+// png of the short url, ?size=4..20 sets the pixels per module
+func (s *Server) qrCode(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	if !codePattern.MatchString(code) {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := s.store.GetLink(r.Context(), code); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			http.NotFound(w, r)
+		} else {
+			internalError(w, err)
+		}
+		return
+	}
+	c, err := qr.Encode(s.baseURL+"/"+code, qr.M)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	c.Scale = intParam(r, "size", 8, 4, 20)
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Write(c.PNG())
 }
 
 type linkResponse struct {

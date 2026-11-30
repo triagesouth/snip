@@ -30,6 +30,7 @@ Most of the logic sits in the database. A redirect is a single call to `snip_hit
 - Optional expiry (`2h`, `7d`) and click limit
 - Clicks per day, unique visitors per day and top referrers
 - Disable a link without deleting it (returns `410 Gone`)
+- QR code for every link
 - Visitors are a salted SHA-256 of IP + user agent + date. No IPs are stored and the hash changes every day.
 - Raw clicks can be pruned with `snip_prune_clicks()`, the daily totals stay
 
@@ -74,6 +75,7 @@ All `/api` routes need `Authorization: Bearer <SNIP_TOKEN>` if a token is set.
 | Method | Path | |
 | --- | --- | --- |
 | GET | `/{code}` | redirect (`302`), `404` if unknown, `410` if disabled, expired or out of clicks |
+| GET | `/{code}/qr?size=8` | QR code of the short link as PNG |
 | POST | `/api/links` | `{"url": "...", "code"?: "...", "expires_in"?: "7d", "max_clicks"?: 100}` |
 | GET | `/api/links?limit=50` | newest links with status and 24h numbers |
 | GET | `/api/links/{code}` | one link |
@@ -88,6 +90,7 @@ python cli/snip_cli.py new https://example.com --expires 7d --max 100
 python cli/snip_cli.py ls
 python cli/snip_cli.py stats CODE
 python cli/snip_cli.py disable CODE
+python cli/snip_cli.py qr CODE        # saves CODE.png
 ```
 
 Reads `SNIP_URL` and `SNIP_TOKEN` from the environment.

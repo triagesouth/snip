@@ -64,6 +64,16 @@ class Client:
     def set_disabled(self, code: str, disabled: bool) -> dict:
         return self.request("PATCH", f"/api/links/{self._code(code)}", {"disabled": disabled})
 
+    def qr_png(self, code: str, size: int) -> bytes:
+        url = f"{self.base_url}/{self._code(code)}/qr?size={size}"
+        try:
+            with urllib.request.urlopen(url, timeout=self.timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as e:
+            raise SnipError("link not found" if e.code == 404 else f"HTTP {e.code}") from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            raise SnipError(f"can't reach {self.base_url} ({getattr(e, 'reason', e)})") from None
+
     def delete(self, code: str) -> None:
         self.request("DELETE", f"/api/links/{self._code(code)}")
 
@@ -148,6 +158,12 @@ def cmd_toggle(c: Client, a: argparse.Namespace) -> Any:
     link = c.set_disabled(a.code, a.command == "disable")
     return f"{link['code']} is now {link['status']}"
 
+def cmd_qr(c: Client, a: argparse.Namespace) -> Any:
+    out = a.out or f"{a.code}.png"
+    with open(out, "wb") as f:
+        f.write(c.qr_png(a.code, a.size))
+    return f"saved {out}"
+
 def cmd_rm(c: Client, a: argparse.Namespace) -> Any:
     if not a.yes:
         answer = input(f"Delete {a.code} and all of its stats? [y/N] ").strip().lower()
@@ -195,6 +211,12 @@ def build_parser() -> argparse.ArgumentParser:
         t = sub.add_parser(name, help=f"{name} a link")
         t.add_argument("code")
         t.set_defaults(func=cmd_toggle, json=False)
+
+    q = sub.add_parser("qr", help="save a qr code for a link as png")
+    q.add_argument("code")
+    q.add_argument("-o", "--out", help="file name, default <code>.png")
+    q.add_argument("--size", type=int, default=8, help="pixels per square (4-20)")
+    q.set_defaults(func=cmd_qr, json=False)
 
     r = sub.add_parser("rm", help="delete a link")
     r.add_argument("code")
